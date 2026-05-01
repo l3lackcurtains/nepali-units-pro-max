@@ -1,0 +1,208 @@
+# nepali-units-pro-max — LLM cheat sheet
+
+> Traditional Nepali land units (ropani / aana / paisa / dam, bigha / kattha / dhur) plus standard length / weight / area / volume / temperature. Compound notation parser/formatter for Nepali land area. Bilingual lookups, Devanagari digit support.
+> Zero deps. ESM + CJS. TypeScript-first. Tree-shakeable.
+
+## TL;DR
+
+| You want… | Call |
+|---|---|
+| Convert 1 ropani → m² | `convert(1, "ropani", "m2")` → `508.74` |
+| Convert with Devanagari labels | `convert(1, "रोपनी", "वर्ग मिटर")` → `508.74` |
+| Direct hot-path helpers | `ropaniToM2(2.5)`, `m2ToBigha(13545)`, etc. |
+| Parse `"5 ropani 3 aana 2 paisa"` | `parseCompound(input)` → `{ m2, system, parts }` |
+| Format m² → compound | `formatCompound(2654.99)` → `"5 Ropani 3 Aana 2 Paisa"` |
+| Format with Devanagari + Terai | `formatCompound(m2, { system: "terai", locale: "ne" })` |
+| Lookup unit by name | `getUnit("Bigha")` / `getUnit("बिघा")` |
+| Get category | `getCategoryOf("ropani")` → `"area"` |
+| Format value + label | `formatUnit(5.25, "ropani")` → `"5.25 Ropani"` |
+
+## Mental model (7 rules)
+
+1. **Hill system: 1 ropani = 16 aana = 64 paisa = 256 dam = 508.74 m²** (Kathmandu valley + hills).
+2. **Terai system: 1 bigha = 20 kattha = 400 dhur = 6772.63 m²** (southern plains).
+3. **`convert(value, from, to)` is the high-level API** — auto-detects category, throws on cross-category.
+4. **`convertUnit(value, category, fromKey, toKey)` is the low-level API** — returns `NaN` on unknown.
+5. **Compound parsing always returns m².** m² is the only meaningful base for Nepali land notation. Pass `{ system, locale }` to control output formatting.
+6. **`formatCompound` picks maximal sub-units.** Smallest sub-unit absorbs the fractional remainder.
+7. **Bilingual lookup is case- and diacritic-tolerant** — `"Ropani"`, `"ropani"`, `"रोपनी"`, `"ropani."` all match. Devanagari digits in input are normalised: `parseUnit("५ रोपनी")` works.
+
+## Conversion factors (Survey Department)
+
+```
+1 ropani  = 508.74 m²       (= 16 aana = 64 paisa = 256 dam)
+1 aana    = 31.79625 m²     (= 1/16 ropani)
+1 paisa   = 7.9490625 m²    (= 1/64 ropani)
+1 dam     = 1.987265625 m²  (= 1/256 ropani)
+
+1 bigha   = 6772.63 m²      (= 20 kattha = 400 dhur)
+1 kattha  = 338.6315 m²     (= 1/20 bigha)
+1 dhur    = 16.931575 m²    (= 1/400 bigha)
+
+Cross-system: 1 bigha ≈ 13.31 ropani.
+```
+
+## Type signatures (verbatim)
+
+```ts
+type UnitCategory = "length" | "weight" | "area" | "volume" | "temperature";
+
+interface UnitDef {
+  key: string;
+  label: string;
+  labelNe?: string;
+  toBase: number;
+  traditional?: boolean;
+  aliases?: readonly string[];
+}
+
+interface CompoundPart { value: number; key: string; }
+
+interface ParsedCompound {
+  m2: number;
+  system: "hill" | "terai" | "mixed";
+  parts: readonly CompoundPart[];
+  raw: string;
+}
+
+interface FormatCompoundOptions {
+  system?: "hill" | "terai";       // default "hill"
+  locale?: "en" | "ne";             // default "en"
+  precision?: number;               // default 2
+  separator?: string;               // default " "
+  skipZero?: boolean;               // default true
+}
+
+interface FormatUnitOptions {
+  locale?: "en" | "ne";
+  precision?: number;
+  withLabel?: boolean;
+}
+
+// Conversion
+function convert(value: number, from: string, to: string): number;
+function convertUnit(value: number, category: UnitCategory, fromKey: string, toKey: string): number;
+
+// Direct hot-path
+function ropaniToM2(n: number): number;
+function m2ToRopani(n: number): number;
+function aanaToM2(n: number): number;
+function m2ToAana(n: number): number;
+function paisaToM2(n: number): number;
+function m2ToPaisa(n: number): number;
+function damToM2(n: number): number;
+function m2ToDam(n: number): number;
+function bighaToM2(n: number): number;
+function m2ToBigha(n: number): number;
+function katthaToM2(n: number): number;
+function m2ToKattha(n: number): number;
+function dhurToM2(n: number): number;
+function m2ToDhur(n: number): number;
+function ropaniToBigha(n: number): number;
+function bighaToRopani(n: number): number;
+
+// Lookup
+function getUnit(query: string): UnitDef | undefined;
+function getCategoryOf(query: string): UnitCategory | undefined;
+function getUnitsForCategory(category: UnitCategory): readonly UnitDef[];
+function getCategories(): readonly UnitCategory[];
+function getTraditionalNepaliUnits(): readonly UnitDef[];
+
+// Parsing
+interface ParsedUnit { value: number; key: string; }
+function parseUnit(input: string): ParsedUnit | null;
+function safeParseUnit(input: string): ParsedUnit | null;
+function isValidUnitInput(input: string): boolean;
+function parseCompound(input: string): ParsedCompound | null;
+function safeParseCompound(input: string): ParsedCompound | null;
+
+// Formatting
+function formatCompound(m2: number, options?: FormatCompoundOptions): string;
+function formatUnit(value: number, unitQuery: string, options?: FormatUnitOptions): string;
+function formatConvertedValue(value: number): string;
+
+// Constants
+const ROPANI_TO_M2 = 508.74;
+const AANA_TO_M2 = 31.79625;
+const PAISA_TO_M2 = 7.9490625;
+const DAM_TO_M2 = 1.987265625;
+const BIGHA_TO_M2 = 6772.63;
+const KATTHA_TO_M2 = 338.6315;
+const DHUR_TO_M2 = 16.931575;
+const HILL_SYSTEM_KEYS = ["ropani", "aana", "paisa", "dam"];
+const TERAI_SYSTEM_KEYS = ["bigha", "kattha", "dhur"];
+const LENGTH_UNITS / WEIGHT_UNITS / AREA_UNITS / VOLUME_UNITS / TEMPERATURE_UNITS: readonly UnitDef[];
+```
+
+## Common patterns
+
+### Parse user-typed land
+
+```ts
+const r = parseCompound("5 ropani 3 aana 2 paisa");
+if (r) saveToDb({ areaM2: r.m2 });
+```
+
+### Display in either system
+
+```ts
+const m2 = 2654.99;
+formatCompound(m2);                         // "5 Ropani 3 Aana 2 Paisa"
+formatCompound(m2, { system: "terai" });    // "0 Bigha 7 Kattha 16.86 Dhur" (auto-converts)
+formatCompound(m2, { locale: "ne" });       // "५ रोपनी ३ आना २ पैसा"
+```
+
+### Round-trip through m²
+
+```ts
+const r = parseCompound("5 ropani");
+formatCompound(r!.m2);   // "5 Ropani" (clean round-trip via FP-safe flooring)
+```
+
+### Tolerant input
+
+```ts
+parseUnit("५.२५ रोपनी")?.value;   // 5.25  (Devanagari digits)
+parseUnit("Bigha 10")?.value;     // null  (number must precede unit)
+parseUnit("10 Bigha")?.value;     // 10
+parseUnit("1,234 m2")?.value;     // 1234  (commas tolerated)
+```
+
+## Anti-patterns
+
+| Don't | Do |
+|---|---|
+| Hardcode `508.74` in your app | `import { ROPANI_TO_M2 }` or call `ropaniToM2(n)` |
+| `convert(1, "ropani", "kg")` | Reject cross-category at the call site or catch the throw |
+| Pass non-finite to formatters | Pre-validate; helpers throw on `NaN` / `Infinity` |
+| Round at the parsing stage | Keep m² as canonical; round only at display via `formatCompound`'s `precision` |
+
+## Imports cheat sheet
+
+```ts
+import {
+  // Conversion
+  convert, convertUnit,
+  ropaniToM2, m2ToRopani, aanaToM2, m2ToAana,
+  paisaToM2, m2ToPaisa, damToM2, m2ToDam,
+  bighaToM2, m2ToBigha, katthaToM2, m2ToKattha, dhurToM2, m2ToDhur,
+  ropaniToBigha, bighaToRopani,
+  // Lookup
+  getUnit, getCategoryOf, getUnitsForCategory, getCategories, getTraditionalNepaliUnits,
+  // Parsing
+  parseUnit, safeParseUnit, isValidUnitInput,
+  parseCompound, safeParseCompound,
+  // Formatting
+  formatCompound, formatUnit, formatConvertedValue,
+  // Constants
+  ROPANI_TO_M2, AANA_TO_M2, PAISA_TO_M2, DAM_TO_M2,
+  BIGHA_TO_M2, KATTHA_TO_M2, DHUR_TO_M2,
+  HILL_SYSTEM_KEYS, TERAI_SYSTEM_KEYS,
+  LENGTH_UNITS, WEIGHT_UNITS, AREA_UNITS, VOLUME_UNITS, TEMPERATURE_UNITS,
+} from "nepali-units-pro-max";
+
+import type {
+  UnitCategory, UnitDef, CompoundPart, ParsedCompound,
+  ParsedUnit, FormatCompoundOptions, FormatUnitOptions,
+} from "nepali-units-pro-max";
+```
