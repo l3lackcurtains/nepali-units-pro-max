@@ -31,7 +31,7 @@ export function parseUnit(input: string): ParsedUnit | null {
   const noCommas = cleaned.replace(/,/g, "");
 
   // Match leading number (signed, decimal) then optional whitespace + unit name.
-  const m = noCommas.match(/^(-?\d+(?:\.\d+)?)\s*(.+)$/);
+  const m = noCommas.match(/^([+-]?\d+(?:\.\d+)?)\s*(.+)$/);
   if (!m) return null;
   const value = Number(m[1]);
   if (!Number.isFinite(value)) return null;

@@ -10,7 +10,7 @@
  * convert(1, "रोपनी", "वर्ग मिटर") // 508.74      (bilingual)
  *
  * ropaniToM2(2)                  // 1017.48
- * m2ToBigha(13545.26)            // 2.0
+ * m2ToBigha(13545.26)            // 2
  */
 
 import {
@@ -22,7 +22,7 @@ import {
   PAISA_TO_M2,
   ROPANI_TO_M2,
 } from "./constants.js";
-import { getCategoryOf, getUnit, getUnitsForCategory } from "./lookup.js";
+import { getCategoryOf, getUnit, getUnitInCategory } from "./lookup.js";
 import type { UnitCategory } from "./types.js";
 import { ensureFinite } from "./util.js";
 
@@ -30,7 +30,15 @@ import { ensureFinite } from "./util.js";
  * Convert a value from one unit to another within a known category.
  * Returns `NaN` if either key is unknown.
  *
+ * Unit names are resolved inside the given category, so canonical keys
+ * (`"m2"`) and aliases (`"वर्ग मिटर"`, `"m²"`) are both accepted.
+ *
  * For temperature, conversion uses formulas (not multiplicative `toBase`).
+ *
+ * Results are IEEE-754 doubles with no extra rounding applied. A round trip
+ * `convert(convert(x, a, b), b, a)` reproduces `x` up to floating-point noise:
+ * exactly for the multiplicative units, and within ~1e-14 absolute for
+ * temperature, where the ±273.15 offset cancels out small differences.
  */
 export function convertUnit(
   value: number,
@@ -39,13 +47,12 @@ export function convertUnit(
   toKey: string,
 ): number {
   if (!Number.isFinite(value)) return Number.NaN;
-  if (category === "temperature") {
-    return convertTemperature(value, fromKey, toKey);
-  }
-  const units = getUnitsForCategory(category);
-  const from = units.find((u) => u.key === fromKey);
-  const to = units.find((u) => u.key === toKey);
+  const from = getUnitInCategory(fromKey, category);
+  const to = getUnitInCategory(toKey, category);
   if (!from || !to) return Number.NaN;
+  if (category === "temperature") {
+    return convertTemperature(value, from.key, to.key);
+  }
   return (value * from.toBase) / to.toBase;
 }
 
@@ -54,7 +61,6 @@ export function convertUnit(
  * lookup; throws if they belong to different categories.
  */
 export function convert(value: number, from: string, to: string): number {
-  if (!Number.isFinite(value)) return Number.NaN;
   const fromCat = getCategoryOf(from);
   const toCat = getCategoryOf(to);
   if (!fromCat) {
@@ -68,6 +74,7 @@ export function convert(value: number, from: string, to: string): number {
       `convert: cannot convert across categories (${from} is ${fromCat}, ${to} is ${toCat})`,
     );
   }
+  if (!Number.isFinite(value)) return Number.NaN;
   const fromUnit = getUnit(from)!;
   const toUnit = getUnit(to)!;
   return convertUnit(value, fromCat, fromUnit.key, toUnit.key);

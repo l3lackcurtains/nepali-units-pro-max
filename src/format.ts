@@ -3,7 +3,7 @@
  *
  * @example
  * formatConvertedValue(508.74012)   // "508.7401"
- * formatConvertedValue(0.000_001_5) // "0.00000150"
+ * formatConvertedValue(0.000_001_5) // "0.0000015"
  * formatUnit(5.25, "ropani")        // "5.25 Ropani"
  * formatUnit(5.25, "ropani", { locale: "ne" }) // "5.25 रोपनी"
  */
@@ -39,6 +39,9 @@ export interface FormatUnitOptions {
  * Render `value` plus a unit's display label. Resolves the unit via the
  * bilingual alias lookup so any name form works.
  *
+ * Throws a `RangeError` for a non-finite value and a `TypeError` for an
+ * unknown unit.
+ *
  * @example
  * formatUnit(5.25, "ropani")                      // "5.25 Ropani"
  * formatUnit(5.25, "ropani", { locale: "ne" })    // "5.25 रोपनी"
@@ -53,6 +56,9 @@ export function formatUnit(
   const unit = getUnit(unitQuery);
   if (!unit) {
     throw new TypeError(`formatUnit: unknown unit "${unitQuery}"`);
+  }
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new RangeError(`formatUnit: expected a finite number, got ${value}`);
   }
   const valueStr = precision !== undefined
     ? trimTrailingZeros(value.toFixed(precision))

@@ -13,8 +13,8 @@
  *
  * convert(1, "ropani", "m2");                   // 508.74
  * ropaniToM2(2.5);                               // 1271.85
- * parseCompound("5 ropani 3 aana 2 paisa").m2;  // 2625.4
- * formatCompound(2625.4);                        // "5 ropani 3 aana 2 paisa"
+ * parseCompound("5 ropani 3 aana 2 paisa").m2;  // 2654.986875
+ * formatCompound(2654.986875);                   // "5 Ropani 3 Aana 2 Paisa"
  * ```
  */
 
@@ -52,6 +52,7 @@ export {
   getCategoryOf,
   getTraditionalNepaliUnits,
   getUnit,
+  getUnitInCategory,
   getUnitsForCategory,
 } from "./lookup.js";
 

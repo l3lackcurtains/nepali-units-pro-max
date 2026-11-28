@@ -19,6 +19,9 @@ export function asciifyDigits(s: string): string {
  * Lowercase + strip accents and Devanagari combining marks for case-insensitive
  * matching. Used by the alias lookup so `"Ropani"`, `"ropani"`, `"रोपनी"`,
  * `"ropani."` all collide on the same canonical key.
+ *
+ * Devanagari nukta (़, U+093C) is dropped so that alternate spellings such as
+ * `"क़ठ्ठा"` and `"कठ्ठा"` resolve to the same unit.
  */
 export function fold(s: string): string {
   return s
@@ -26,8 +29,9 @@ export function fold(s: string): string {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "") // Latin combining marks
     .replace(/[॑-॔]/g, "") // Vedic accent marks
+    .replace(/़/g, "")          // Devanagari nukta
     .replace(/[‌‍]/g, "")   // ZWNJ / ZWJ
-    .replace(/[.'"`]/g, "")           // trailing punctuation: ropani., ropani'
+    .replace(/[.'"`,]/g, "")          // trailing punctuation: ropani., ropani'
     .trim();
 }
 

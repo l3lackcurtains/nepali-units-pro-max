@@ -103,6 +103,7 @@ function bighaToRopani(n: number): number;
 
 // Lookup
 function getUnit(query: string): UnitDef | undefined;
+function getUnitInCategory(query: string, category: UnitCategory): UnitDef | undefined;
 function getCategoryOf(query: string): UnitCategory | undefined;
 function getUnitsForCategory(category: UnitCategory): readonly UnitDef[];
 function getCategories(): readonly UnitCategory[];
@@ -148,7 +149,7 @@ if (r) saveToDb({ areaM2: r.m2 });
 ```ts
 const m2 = 2654.99;
 formatCompound(m2);                         // "5 Ropani 3 Aana 2 Paisa"
-formatCompound(m2, { system: "terai" });    // "0 Bigha 7 Kattha 16.86 Dhur" (auto-converts)
+formatCompound(m2, { system: "terai" });    // "7 Kattha 16.81 Dhur" (auto-converts)
 formatCompound(m2, { locale: "ne" });       // "५ रोपनी ३ आना २ पैसा"
 ```
 
@@ -188,7 +189,7 @@ import {
   bighaToM2, m2ToBigha, katthaToM2, m2ToKattha, dhurToM2, m2ToDhur,
   ropaniToBigha, bighaToRopani,
   // Lookup
-  getUnit, getCategoryOf, getUnitsForCategory, getCategories, getTraditionalNepaliUnits,
+  getUnit, getUnitInCategory, getCategoryOf, getUnitsForCategory, getCategories, getTraditionalNepaliUnits,
   // Parsing
   parseUnit, safeParseUnit, isValidUnitInput,
   parseCompound, safeParseCompound,
@@ -199,6 +200,7 @@ import {
   BIGHA_TO_M2, KATTHA_TO_M2, DHUR_TO_M2,
   HILL_SYSTEM_KEYS, TERAI_SYSTEM_KEYS,
   LENGTH_UNITS, WEIGHT_UNITS, AREA_UNITS, VOLUME_UNITS, TEMPERATURE_UNITS,
+  CATEGORY_LABELS,
 } from "nepali-units-pro-max";
 
 import type {

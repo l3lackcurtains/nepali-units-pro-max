@@ -136,7 +136,7 @@ parseCompound("1 ropani 2 kattha");    // mixed system flagged
 // Format (m² → compound)
 formatCompound(2654.99);                                 // "5 Ropani 3 Aana 2 Paisa"
 formatCompound(2654.99, { locale: "ne" });               // "५ रोपनी ३ आना २ पैसा"
-formatCompound(10158.95, { system: "terai" });           // "1 Bigha 5 Kattha 10 Dhur"
+formatCompound(10158.95, { system: "terai" });           // "1 Bigha 10 Kattha"
 formatCompound(508.74 * 5);                              // "5 Ropani"  (zero segments skipped)
 ```
 
@@ -170,6 +170,7 @@ formatCompound(508.74 * 5);                              // "5 Ropani"  (zero se
 | Function | Description |
 |---|---|
 | `getUnit(query)` | By key / English / Devanagari / alias |
+| `getUnitInCategory(query, category)` | Same lookup, restricted to one category — unambiguous when the same word means two things |
 | `getCategoryOf(query)` | `"length" \| "weight" \| "area" \| "volume" \| "temperature"` |
 | `getUnitsForCategory(category)` | All units in a category |
 | `getCategories()` | All 5 categories |
@@ -204,6 +205,23 @@ formatCompound(508.74 * 5);                              // "5 Ropani"  (zero se
 <summary><strong>Constants</strong></summary>
 
 `ROPANI_TO_M2`, `AANA_TO_M2`, `PAISA_TO_M2`, `DAM_TO_M2`, `BIGHA_TO_M2`, `KATTHA_TO_M2`, `DHUR_TO_M2`, `HILL_SYSTEM_KEYS`, `TERAI_SYSTEM_KEYS`, `LENGTH_UNITS`, `WEIGHT_UNITS`, `AREA_UNITS`, `VOLUME_UNITS`, `TEMPERATURE_UNITS`, `CATEGORY_LABELS`.
+
+</details>
+
+<details open>
+<summary><strong>TypeScript types</strong></summary>
+
+```ts
+import type {
+  UnitCategory,       // "length" | "weight" | "area" | "volume" | "temperature"
+  UnitDef,            // a single unit definition (factor, aliases, Devanagari name)
+  CompoundPart,       // one { value, unit } term of a compound expression
+  ParsedCompound,     // result of parseCompound()
+  ParsedUnit,         // result of parseUnit() — the matched unit + numeric value
+  FormatCompoundOptions,
+  FormatUnitOptions,
+} from "nepali-units-pro-max";
+```
 
 </details>
 

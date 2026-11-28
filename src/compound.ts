@@ -11,13 +11,13 @@
  *
  * @example
  * parseCompound("5 ropani 3 aana 2 paisa")
- * // { m2: 2625.40, system: "hill", parts: [...], raw: "..." }
+ * // { m2: 2654.986875, system: "hill", parts: [...], raw: "..." }
  *
  * parseCompound("१ बिघा १० कठ्ठा")
  * // { m2: 10158.945, system: "terai", parts: [...] }
  *
- * formatCompound(2625.40)
- * // "5 ropani 3 aana 2 paisa"
+ * formatCompound(2654.986875)
+ * // "5 Ropani 3 Aana 2 Paisa"
  *
  * formatCompound(10158.945, { system: "terai", locale: "ne" })
  * // "१ बिघा १० कठ्ठा"
@@ -89,14 +89,20 @@ export function parseCompound(input: string): ParsedCompound | null {
   if (typeof input !== "string") return null;
   const original = input;
   const cleaned = asciifyDigits(input)
-    .replace(/[,]/g, " ")
+    // Thousands separators inside a number: "1,234 ropani" → "1234 ropani".
+    .replace(/(?<=\d),(?=\d)/g, "")
+    // Any remaining comma separates segments: "5 ropani, 3 aana".
+    .replace(/,/g, " ")
     .replace(/[\s]+/g, " ")
     .trim();
   if (cleaned.length === 0) return null;
 
   // Match every `<value> <unit>` segment in the string.
   // Tokens between segments (whitespace, "and", "र") are ignored.
-  const re = /(-?\d+(?:\.\d+)?)\s*([^\s\d-][^\s\d]*(?:\s+[^\s\d]+)?)/g;
+  // A unit name may not start with a digit, "+" or "-", so that the sign of a
+  // following number is never swallowed by the preceding segment
+  // ("5 ropani -3 aana" must not become "5 ropani 3 aana").
+  const re = /([+-]?\d+(?:\.\d+)?)\s*([^\s\d+-][^\s\d]*(?:\s+[^\s\d+-][^\s\d]*)?)/g;
   const parts: CompoundPart[] = [];
   let m: RegExpExecArray | null;
   let m2 = 0;
@@ -147,12 +153,15 @@ export function safeParseCompound(input: string): ParsedCompound | null {
 
 /**
  * Render an `m²` value as a compound land notation in the chosen Nepali system.
- * Picks maximal sub-unit values: `2625.4 m²` → `"5 ropani 3 aana 2 paisa"`.
+ * Picks maximal sub-unit values: `2654.986875 m²` → `"5 Ropani 3 Aana 2 Paisa"`.
+ *
+ * The result is always canonical: a sub-unit never reaches the count of its
+ * parent (4 dam are carried into 1 paisa, 16 paisa into 1 aana, …).
  *
  * @example
- * formatCompound(2625.40)                          // "5 ropani 3 aana 2 paisa"
- * formatCompound(2625.40, { locale: "ne" })        // "5 रोपनी 3 आना 2 पैसा" → "५ रोपनी ३ आना २ पैसा"
- * formatCompound(10158.945, { system: "terai" })   // "1 bigha 10 kattha"
+ * formatCompound(2654.986875)                       // "5 Ropani 3 Aana 2 Paisa"
+ * formatCompound(2654.986875, { locale: "ne" })     // "५ रोपनी ३ आना २ पैसा"
+ * formatCompound(10158.945, { system: "terai" })    // "1 Bigha 10 Kattha"
  */
 export function formatCompound(
   m2: number,
@@ -168,10 +177,12 @@ export function formatCompound(
   } = options;
 
   const keys = (system === "terai" ? TERAI_SYSTEM_KEYS : HILL_SYSTEM_KEYS) as readonly string[];
+  const decimals = Math.min(Math.max(Math.trunc(precision), 0), 15);
+  const sign = m2 < 0 ? "-" : "";
 
-  let remaining = m2;
-  const segments: string[] = [];
-
+  // Decompose into maximal sub-unit values (largest → smallest).
+  const values: number[] = [];
+  let remaining = Math.abs(m2);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i]!;
     const factor = M2_PER_KEY[key]!;
@@ -180,7 +191,7 @@ export function formatCompound(
     let v: number;
     if (isLast) {
       // Smallest sub-unit absorbs the fractional remainder.
-      v = round(remaining / factor, precision);
+      v = Math.max(0, round(remaining / factor, decimals));
     } else {
       // Add a tiny epsilon before flooring — `508.74 * 5` rounds to
       // `2543.6999…` in FP, which would otherwise floor to 4 ropani instead
@@ -188,13 +199,30 @@ export function formatCompound(
       v = Math.floor(remaining / factor + 1e-9);
     }
     remaining -= v * factor;
+    values.push(v);
+  }
 
+  // Normalise: carry a sub-unit that reached the count of its parent into that
+  // parent, so "4 dam" (which equals 1 paisa) is rendered as "1 paisa".
+  for (let i = values.length - 1; i > 0; i--) {
+    const perParent = Math.round(M2_PER_KEY[keys[i - 1]!]! / M2_PER_KEY[keys[i]!]!);
+    if (values[i]! >= perParent) {
+      values[i]! -= perParent;
+      values[i - 1]! += 1;
+    }
+  }
+
+  const segments: string[] = [];
+  for (let i = 0; i < keys.length; i++) {
+    const v = values[i]!;
     if (skipZero && v === 0) continue;
 
+    const key = keys[i]!;
     const labelEn = capitalize(key);
     const labelNe = DEV_LABELS[key] ?? key;
     const label = locale === "ne" ? labelNe : labelEn;
-    const value = locale === "ne" ? toDevDigits(formatNumber(v)) : formatNumber(v);
+    const text = formatNumber(v);
+    const value = locale === "ne" ? toDevDigits(text) : text;
     segments.push(`${value} ${label}`);
   }
 
@@ -203,9 +231,10 @@ export function formatCompound(
     const labelEn = capitalize(keys[keys.length - 1]!);
     const labelNe = DEV_LABELS[keys[keys.length - 1]!] ?? keys[keys.length - 1]!;
     const label = locale === "ne" ? labelNe : labelEn;
-    return locale === "ne" ? `० ${label}` : `0 ${label}`;
+    const zero = locale === "ne" ? "०" : "0";
+    return `${sign}${zero} ${label}`;
   }
-  return segments.join(separator);
+  return sign + segments.join(separator);
 }
 
 function capitalize(s: string): string {
