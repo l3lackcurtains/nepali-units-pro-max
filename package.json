@@ -1,6 +1,6 @@
 {
   "name": "nepali-units-pro-max",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "नेपाली एकाइ — Nepali traditional units (ropani, aana, paisa, dam, bigha, kattha, dhur) plus standard length / weight / area / volume / temperature. Compound notation parser/formatter (`5 ropani 3 aana 2 paisa` ↔ m²), bilingual lookups, Devanagari digit support. TypeScript-first, zero deps, ESM+CJS.",
   "type": "module",
   "main": "./dist/index.cjs",

@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0](https://github.com/l3lackcurtains/nepali-units-pro-max/compare/v2.0.0...v2.1.0) (2026-11-28)
+
+
+### Features
+
+* add core unit conversion functions and formatting utilities ([867562c](https://github.com/l3lackcurtains/nepali-units-pro-max/commit/867562c81d747aa26ff1d375395405ca3a78ab6e))
+* modernize toolchain and fix correctness issues for 2026-2027 ([5f18f09](https://github.com/l3lackcurtains/nepali-units-pro-max/commit/5f18f0932b9d0d4a75dc79397d647f32f4c1346a))
+
 ## [2.0.0] - 2026-11-28
 
 > **Major release.** Compound parsing and formatting changed, and `getUnitsForCategory` now throws instead of returning `undefined`. Read the *Changed (BREAKING)* list below before upgrading.
